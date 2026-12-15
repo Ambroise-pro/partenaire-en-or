@@ -1,0 +1,13 @@
+{
+  "id": "partenaire-en-or",
+  "name": "Partenaire en or",
+  "version": "1.0.0",
+  "icon": "🥇",
+  "description": "Défi coopératif à deux pour toute activité : 3 essais (10/5/1 pts), un nouveau partenaire à chaque passage, le premier à XX points gagne.",
+  "activity": "Toutes activités",
+  "permissions": [
+    "students",
+    "results"
+  ],
+  "url": "https://ADRESSE-A-CONFIRMER/partenaire-en-or/"
+}
