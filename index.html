@@ -97,6 +97,8 @@ textarea{min-height:220px;resize:vertical}
 #victoire .boite{text-align:center;border-color:var(--or)}
 #victoire .trophee{font-size:4rem}
 #victoire .gn{font-size:2rem;font-weight:800;color:var(--or);margin:6px 0}
+table.hist img.ph{height:38px;border-radius:6px;cursor:pointer;vertical-align:middle}
+#photoNom{font-size:.85rem;color:var(--mut);margin-left:6px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);padding:10px 18px;border-radius:10px;display:none;z-index:60;border:1px solid var(--accent)}
 #btnQuitTV{display:none;position:fixed;top:10px;right:10px;z-index:40;opacity:.6}
 body.tv #btnQuitTV{display:block}
@@ -278,6 +280,9 @@ Partenaire <span>en or</span></h1>
       <button class="e3" data-e="3"><span id="lp3"></span>3e essai</button>
       <button class="e0" data-e="0"><span>0</span>Échec (3 essais ratés)</button>
     </div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn" id="btnPhoto">📷 Ajouter une photo (facultatif)</button><span id="photoNom"></span>
+    </div>
     <button class="btn" id="mResAnnul" style="width:100%">Annuler</button>
   </div>
 </div>
@@ -294,6 +299,7 @@ Partenaire <span>en or</span></h1>
   </div>
 </div>
 <button class="btn" id="btnQuitTV">✕ Quitter le mode télé</button>
+<input type="file" id="fPhoto" accept="image/*" capture="environment" hidden>
 <div id="toast"></div>
 
 <!-- Pont Carnet de bord EPS (carnet-bridge.js, copié tel quel) -->
@@ -368,10 +374,11 @@ function charger(){
 let D=charger(), S=null;
 function activer(id){S=D.classes.find(c=>c.id===id)||D.classes[0];D.active=S.id}
 activer(D.active);
-let sel=null, attente=null;
+let sel=null, attente=null, photoEnCours=null, photoCible=null;
+const reduire=f=>Carnet.imageToDataUrl(f,1024,0.7);
 
 /* Enregistrement centralisé : tout changement passe ici → envoi auto au carnet */
-function sauver(){try{localStorage.setItem(CLE,JSON.stringify(D))}catch(e){}planifierEnvoi()}
+function sauver(){try{localStorage.setItem(CLE,JSON.stringify(D))}catch(e){toast('⚠ Stockage plein : retire des photos')}planifierEnvoi()}
 
 /* ===== Élèves visibles (présents de l'appel si dans le carnet) ===== */
 let ctx=null, presents=null;
@@ -434,7 +441,7 @@ function clicCarte(id){
   if(id===sel){sel=null;rendreJeu();return}
   const p=passage(sel,id);
   if(p){toast('Binôme déjà passé ('+p.pts+' pts) — choisis un autre partenaire');return}
-  attente=[sel,id];
+  attente=[sel,id];photoEnCours=null;$('photoNom').textContent='';
   $('mResTitre').textContent=nomDe(sel)+' + '+nomDe(id);
   [1,2,3].forEach(i=>$('lp'+i).textContent=S.config.points[i-1]);
   $('mRes').classList.add('on');
@@ -443,13 +450,25 @@ document.querySelectorAll('#mRes .essais button').forEach(b=>b.onclick=()=>{
   if(!attente)return;
   const e=+b.dataset.e,[a,bb]=attente;
   const avant=gagnants().length;
-  S.passages.push({id:Date.now(),a,b:bb,essai:e,pts:ptsEssai(e),t:new Date().toISOString()});
+  S.passages.push({id:Date.now(),a,b:bb,essai:e,pts:ptsEssai(e),t:new Date().toISOString(),photo:photoEnCours||undefined});photoEnCours=null;
   $('mRes').classList.remove('on');attente=null;sel=null;
   const gs=gagnants();
   if(gs.length&&!avant&&!S.fini){S.fini=true;$('vCible').textContent=S.config.cible;$('vNoms').innerHTML=gs.map(g=>esc(g.nom)+' ('+g.score+')').join('<br>');$('victoire').classList.add('on')}
   sauver();rendre();
 });
-$('mResAnnul').onclick=()=>{$('mRes').classList.remove('on');attente=null};
+$('btnPhoto').onclick=()=>{photoCible=null;$('fPhoto').click()};
+$('fPhoto').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=await reduire(f);
+    if(photoCible!=null){const p=S.passages.find(x=>x.id===photoCible);if(p){p.photo=d;sauver();rendre();toast('Photo ajoutée')}photoCible=null}
+    else{photoEnCours=d;$('photoNom').textContent='✓ photo prête'}
+  }catch(err){toast('⚠ '+err.message)}};
+$('histo').onclick=e=>{
+  const b=e.target.closest('[data-ph]');if(!b)return;
+  const p=S.passages.find(x=>x.id===+b.dataset.ph);if(!p)return;
+  if(b.dataset.act==='add'){photoCible=p.id;$('fPhoto').click()}
+  else if(confirm('Retirer cette photo ?')){delete p.photo;sauver();rendre()}};
+$('mResAnnul').onclick=()=>{photoEnCours=null;$('mRes').classList.remove('on');attente=null};
 $('vVoir').onclick=()=>{$('victoire').classList.remove('on');vue('binomes')};
 $('vCont').onclick=()=>{$('victoire').classList.remove('on');S.continuer=true;sauver();rendre()};
 
@@ -475,8 +494,8 @@ function fiche(id){
 }
 function rendreHisto(){
   const L=[...S.passages].reverse();
-  $('histo').innerHTML='<tr><th>#</th><th>Date</th><th>Binôme</th><th>Résultat</th><th>Points (chacun)</th></tr>'+
-   (L.length?L.map((p,i)=>`<tr><td>${L.length-i}</td><td>${new Date(p.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(nomDe(p.a))} + ${esc(nomDe(p.b))}</td><td>${libEssai(p.essai)}</td><td><b>${p.pts}</b></td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--mut)">Aucun passage pour l\'instant.</td></tr>');
+  $('histo').innerHTML='<tr><th>#</th><th>Date</th><th>Binôme</th><th>Résultat</th><th>Points (chacun)</th><th>Photo</th></tr>'+
+   (L.length?L.map((p,i)=>`<tr><td>${L.length-i}</td><td>${new Date(p.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(nomDe(p.a))} + ${esc(nomDe(p.b))}</td><td>${libEssai(p.essai)}</td><td><b>${p.pts}</b></td><td>${p.photo?`<img class="ph" src="${p.photo}" data-ph="${p.id}" data-act="del" title="Retirer la photo">`:`<button class="btn" data-ph="${p.id}" data-act="add">📷</button>`}</td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Aucun passage pour l\'instant.</td></tr>');
 }
 $('btnAnnuler').onclick=()=>{
   if(!S.passages.length)return;
@@ -618,9 +637,11 @@ function construireSeance(){
       {group:'Défi',label:'Barème',value:'1er essai '+P[0]+' · 2e '+P[1]+' · 3e '+P[2]+' · échec 0'}
     ];
     mes.slice(0,33).forEach(p=>details.push({group:'Binômes du jour',label:nom(p.a===e.id?p.b:p.a).slice(0,80),value:lib(p.essai)+' · '+p.pts+' pts'}));
-    entries.push({studentId:e.carnetId,
+    const photos=mes.filter(p=>p.photo).slice(-4).map(p=>({src:p.photo,caption:(nom(p.a)+' + '+nom(p.b)).slice(0,80)}));
+    const ent={studentId:e.carnetId,
       summary:(total+'/'+cible+' pts – '+ord(rangDe(e.id))+'/'+k.eleves.length+(atteint?' – objectif atteint':' – en cours')).slice(0,300),
-      badges:badges.map(b=>b.slice(0,30)),details:details.slice(0,40)});
+      badges:badges.map(b=>b.slice(0,30)),details:details.slice(0,40)};
+    if(photos.length)ent.photos=photos;entries.push(ent);
   });
   if(!entries.length)return {vide:true};
   return {id:APP_ID+'-'+String(ctx.class.id)+'-'+date,title:'Partenaire en or'+(k.config.defi?' – '+k.config.defi:''),activity:ctx.activity||'EPS',date,entries};
