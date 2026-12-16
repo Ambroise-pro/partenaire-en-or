@@ -37,10 +37,10 @@ main{padding:14px 16px}
 @media(max-width:900px){#jeuWrap{grid-template-columns:1fr}}
 #etape{background:var(--panel);padding:10px 14px;border-radius:10px;margin-bottom:10px;font-size:1.05rem;min-height:46px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #etape b{color:var(--or)}
-#grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .carte{background:var(--panel);border:2px solid transparent;border-radius:12px;padding:10px;cursor:pointer;user-select:none;position:relative;transition:transform .08s}
 .carte:active{transform:scale(.97)}
-.carte .nom{font-weight:700;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carte .nom{font-weight:700;font-size:1.05rem;line-height:1.2;min-height:2.4em;white-space:normal;overflow-wrap:anywhere}
 .carte .sc{font-size:1.6rem;font-weight:800;color:var(--or)}
 .carte .sc small{font-size:.8rem;color:var(--mut);font-weight:400}
 .carte .bar{height:6px;background:#0b1424;border-radius:4px;overflow:hidden;margin-top:4px}
