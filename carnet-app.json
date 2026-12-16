@@ -9,5 +9,6 @@
     "students",
     "results"
   ],
-  "url": "https://partenaire-en-or-taupe.vercel.app/"
+  "url": "https://partenaire-en-or-taupe.vercel.app/",
+  "records": "Pour chaque élève : son score total, son rang, ses binômes du jour avec le résultat (essai réussi) et les points obtenus."
 }
