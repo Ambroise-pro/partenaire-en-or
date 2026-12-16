@@ -5,6 +5,7 @@
   "icon": "🥇",
   "description": "Défi coopératif à deux pour toute activité : 3 essais (10/5/1 pts), un nouveau partenaire à chaque passage, le premier à XX points gagne.",
   "activity": "Toutes activités",
+  "author": "Ambroise Le Pannérer",
   "permissions": [
     "students",
     "results"
